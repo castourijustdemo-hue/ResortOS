@@ -1,0 +1,2048 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model FoundationHealth {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  checkedAt DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@map("foundation_health")
+}
+
+model Resort {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  slug       String    @unique
+  status     String    @default("active")
+  timezone   String    @default("UTC")
+  currency   String    @default("USD")
+  country    String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  domains                    ResortDomain[]
+  staff                      ResortStaff[]
+  userRoles                  UserRole[]
+  maintenanceExpenses        MaintenanceExpense[]
+  sessions                   UserSession[]
+  guests                     Guest[]
+  guestPreferences           GuestPreference[]
+  guestNotes                 GuestNote[]
+  guestIdentities            GuestIdentity[]
+  guestConsents              GuestConsent[]
+  communicationConsents      GuestCommunicationConsent[]
+  guestOccasions             GuestOccasion[]
+  guestPrivacyRequests       GuestPrivacyRequest[]
+  guestCRMSettings           GuestCRMSettings?
+  roomTypes                  RoomType[]
+  rooms                      Room[]
+  roomAmenities              RoomAmenity[]
+  ratePlans                  RatePlan[]
+  seasonalRates              SeasonalRate[]
+  roomInventories            RoomInventory[]
+  bookings                   Booking[]
+  bookingItems               BookingItem[]
+  bookingGuests              BookingGuest[]
+  payments                   Payment[]
+  refunds                    Refund[]
+  coupons                    Coupon[]
+  services                   Service[]
+  serviceRequests            ServiceRequest[]
+  enquiries                  Enquiry[]
+  reviews                    Review[]
+  notifications              Notification[]
+  communicationConfigs       CommunicationConfig[]
+  messageTemplates           MessageTemplate[]
+  automationWorkflows        AutomationWorkflow[]
+  automationWorkflowVersions AutomationWorkflowVersion[]
+  automationLogs             AutomationLog[]
+  automationActionExecutions AutomationActionExecution[]
+  automationEvents           AutomationEvent[]
+  automationStaffTasks       AutomationStaffTask[]
+  auditLogs                  AuditLog[]
+  otaConnections             OTAConnection[]
+  otaProperties              OTAProperty[]
+  otaRoomMappings            OTARoomMapping[]
+  otaRateMappings            OTARateMapping[]
+  otaReservations            OTAReservation[]
+  otaReservationEvents       OTAReservationEvent[]
+  otaSyncLogs                OTASyncLog[]
+  inventorySyncOutbox        InventorySyncOutbox[]
+  otaErrorQueue              OTAErrorQueue[]
+  otaRateSync                OTARateSync[]
+  otaInventorySync           OTAInventorySync[]
+  otaCommissions             OTACommission[]
+  otaReconciliations         OTAReconciliation[]
+  housekeepingTasks          HousekeepingTask[]
+  maintenanceTasks           MaintenanceTask[]
+  campaigns                  Campaign[]
+  subscriptions              Subscription[]
+  subscriptionInvoices       SubscriptionInvoice[]
+  provisioning               ResortProvisioning?
+  deployment                 ResortDeployment?
+  customerRequests           ResortCustomerRequest[]
+  platformSettings           PlatformSetting[]
+  invitations                ResortInvitation[]
+  loginHistory               LoginHistory[]
+  websiteSettings            WebsiteSettings?
+  websitePages               WebsitePage[]
+  websiteAssets              WebsiteAsset[]
+  bookingSettings            BookingSettings?
+  inventoryHolds             InventoryHold[]
+  inventoryHoldDays          InventoryHoldDay[]
+  paymentGatewayConfigs      PaymentGatewayConfig[]
+  paymentWebhookEvents       PaymentWebhookEvent[]
+  aiConciergeConfig          AiConciergeConfig?
+  aiConciergeKnowledge       AiConciergeKnowledge[]
+  aiConciergeConversations   AiConciergeConversation[]
+  aiConciergeUsage           AiConciergeUsage[]
+  aiConciergeEscalations     AiConciergeEscalation[]
+
+  @@index([status, createdAt])
+  @@map("resorts")
+}
+
+model ResortDomain {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId   String    @map("resort_id") @db.Uuid
+  domain     String    @unique
+  status     String    @default("pending")
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, domain])
+  @@index([resortId, status])
+  @@map("resort_domains")
+}
+
+model WebsiteSettings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String   @unique @map("resort_id") @db.Uuid
+  locale           String   @default("en")
+  supportedLocales String[] @default(["en"]) @map("supported_locales")
+  template         String   @default("coastal-editorial")
+  branding         Json     @default("{}") @db.JsonB
+  navigation       Json     @default("[]") @db.JsonB
+  socialLinks      Json     @default("{}") @map("social_links") @db.JsonB
+  seoDefaults      Json     @default("{}") @map("seo_defaults") @db.JsonB
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@map("website_settings")
+}
+
+model WebsitePage {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String    @map("resort_id") @db.Uuid
+  locale         String    @default("en")
+  type           String    @default("page")
+  slug           String
+  title          String
+  excerpt        String?
+  content        Json      @default("{}") @db.JsonB
+  heroImage      String?   @map("hero_image")
+  seoTitle       String?   @map("seo_title")
+  seoDescription String?   @map("seo_description")
+  status         String    @default("draft")
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, locale, slug])
+  @@index([resortId, status, type])
+  @@index([resortId, locale, publishedAt])
+  @@map("website_pages")
+}
+
+model WebsiteAsset {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  name      String
+  url       String
+  mediaType String    @map("media_type")
+  altText   String?   @map("alt_text")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, mediaType, createdAt])
+  @@map("website_assets")
+}
+
+model User {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  displayName        String?   @map("display_name")
+  emailVerifiedAt    DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  mfaEnabled         Boolean   @default(false) @map("mfa_enabled")
+  mfaSecretEncrypted String?   @map("mfa_secret_encrypted")
+  passwordChangedAt  DateTime? @map("password_changed_at") @db.Timestamptz(6)
+  status             String    @default("active")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  staff                             ResortStaff[]
+  userRoles                         UserRole[]
+  sessions                          UserSession[]
+  guests                            Guest[]
+  guestNotes                        GuestNote[]
+  auditLogs                         AuditLog[]
+  housekeepingTasks                 HousekeepingTask[]
+  maintenanceTasks                  MaintenanceTask[]
+  maintenanceExpenses               MaintenanceExpense[]
+  automationAssignedTasks           AutomationStaffTask[]
+  platformRoles                     PlatformUserRole[]
+  subscriptionInvoices              SubscriptionInvoice[]       @relation("InvoiceCreator")
+  loginHistory                      LoginHistory[]
+  passwordResets                    PasswordResetToken[]
+  emailVerifications                EmailVerificationToken[]
+  createdAutomationWorkflowVersions AutomationWorkflowVersion[] @relation("AutomationVersionCreator")
+  invitationsSent                   ResortInvitation[]          @relation("InvitationInviter")
+  invitationsAccepted               ResortInvitation[]          @relation("InvitationAccepter")
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions   RolePermission[]
+  userRoles     UserRole[]
+  platformRoles PlatformUserRole[]
+  invitations   ResortInvitation[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model ResortStaff {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  status    String    @default("active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, userId])
+  @@index([resortId, status])
+  @@map("resort_staff")
+}
+
+model UserRole {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String   @map("resort_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, userId, roleId])
+  @@index([resortId, userId, status])
+  @@map("user_roles")
+}
+
+model UserSession {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId    String?   @map("resort_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  scope       String    @default("resort")
+  status      String    @default("active")
+  mfaVerified Boolean   @default(false) @map("mfa_verified")
+  ipAddress   String?   @map("ip_address")
+  userAgent   String?   @map("user_agent")
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort? @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, userId, status])
+  @@index([expiresAt])
+  @@index([scope, status])
+  @@map("user_sessions")
+}
+
+model PlatformUserRole {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, roleId])
+  @@index([userId, status])
+  @@map("platform_user_roles")
+}
+
+model ResortInvitation {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId     String    @map("resort_id") @db.Uuid
+  email        String
+  roleId       String    @map("role_id") @db.Uuid
+  invitedById  String    @map("invited_by_id") @db.Uuid
+  acceptedById String?   @map("accepted_by_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  status       String    @default("pending")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt   DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy  User   @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Restrict)
+  acceptedBy User?  @relation("InvitationAccepter", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@unique([resortId, email, roleId, status])
+  @@index([resortId, status, expiresAt])
+  @@map("resort_invitations")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  status    String    @default("pending")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  status    String    @default("pending")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model LoginHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  resortId  String?  @map("resort_id") @db.Uuid
+  email     String
+  success   Boolean
+  reason    String?
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  resort Resort? @relation(fields: [resortId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([resortId, createdAt])
+  @@map("login_history")
+}
+
+model Guest {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String    @map("resort_id") @db.Uuid
+  userId            String?   @map("user_id") @db.Uuid
+  firstName         String    @map("first_name")
+  lastName          String    @map("last_name")
+  email             String?
+  phone             String?
+  phoneNormalized   String?   @map("phone_normalized")
+  country           String?
+  preferredLanguage String?   @map("preferred_language")
+  guestType         String    @default("individual") @map("guest_type")
+  automationSegment String?   @map("automation_segment")
+  isVip             Boolean   @default(false) @map("is_vip")
+  source            String?
+  mergedIntoGuestId String?   @map("merged_into_guest_id") @db.Uuid
+  status            String    @default("active")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort                Resort                      @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  user                  User?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  mergedInto            Guest?                      @relation("GuestMerge", fields: [mergedIntoGuestId], references: [id], onDelete: SetNull)
+  mergedGuests          Guest[]                     @relation("GuestMerge")
+  preference            GuestPreference?
+  notes                 GuestNote[]
+  identities            GuestIdentity[]
+  consents              GuestConsent[]
+  communicationConsents GuestCommunicationConsent[]
+  occasions             GuestOccasion[]
+  privacyRequests       GuestPrivacyRequest[]
+  bookings              Booking[]
+  bookingGuests         BookingGuest[]
+  serviceRequests       ServiceRequest[]
+  enquiries             Enquiry[]
+  reviews               Review[]
+  notifications         Notification[]
+  otaReservations       OTAReservation[]
+
+  @@unique([resortId, email])
+  @@index([resortId, status])
+  @@index([resortId, phone])
+  @@index([resortId, phoneNormalized])
+  @@map("guests")
+}
+
+model GuestPreference {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String   @map("resort_id") @db.Uuid
+  guestId            String   @unique @map("guest_id") @db.Uuid
+  marketingConsent   Boolean  @default(false) @map("marketing_consent")
+  preferredChannel   String   @default("email") @map("preferred_channel")
+  communicationNotes String?  @map("communication_notes")
+  preferences        Json     @default("{}") @db.JsonB
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, guestId])
+  @@map("guest_preferences")
+}
+
+model GuestIdentity {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId        String   @map("resort_id") @db.Uuid
+  guestId         String   @map("guest_id") @db.Uuid
+  kind            String
+  normalizedValue String   @map("normalized_value")
+  displayValue    String   @map("display_value")
+  source          String
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, kind, normalizedValue])
+  @@index([resortId, guestId])
+  @@map("guest_identities")
+}
+
+model GuestConsent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String   @map("resort_id") @db.Uuid
+  guestId       String   @map("guest_id") @db.Uuid
+  purpose       String
+  granted       Boolean
+  source        String
+  noticeVersion String?  @map("notice_version")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, guestId, purpose, createdAt])
+  @@map("guest_consents")
+}
+
+model GuestCommunicationConsent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String   @map("resort_id") @db.Uuid
+  guestId   String   @map("guest_id") @db.Uuid
+  channel   String
+  purpose   String
+  granted   Boolean
+  source    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, guestId, channel, purpose, createdAt])
+  @@map("guest_communication_consents")
+}
+
+model GuestOccasion {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId     String   @map("resort_id") @db.Uuid
+  guestId      String   @map("guest_id") @db.Uuid
+  occasionType String   @map("occasion_type")
+  occasionDate DateTime @map("occasion_date") @db.Date
+  isAnnual     Boolean  @default(false) @map("is_annual")
+  notes        String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, guestId, occasionDate])
+  @@map("guest_occasions")
+}
+
+model GuestPrivacyRequest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId        String    @map("resort_id") @db.Uuid
+  guestId         String?   @map("guest_id") @db.Uuid
+  requestType     String    @map("request_type")
+  status          String    @default("pending")
+  requestedAt     DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolutionNotes String?   @map("resolution_notes")
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, status, requestedAt])
+  @@index([resortId, guestId, requestedAt])
+  @@map("guest_privacy_requests")
+}
+
+model GuestCRMSettings {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId                   String   @unique @map("resort_id") @db.Uuid
+  highValueSpendThreshold    Decimal? @map("high_value_spend_threshold") @db.Decimal(12, 2)
+  inactiveDays               Int      @default(365) @map("inactive_days")
+  profileRetentionDays       Int?     @map("profile_retention_days")
+  enquiryRetentionDays       Int?     @map("enquiry_retention_days")
+  communicationRetentionDays Int?     @map("communication_retention_days")
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@map("guest_crm_settings")
+}
+
+model GuestNote {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String   @map("resort_id") @db.Uuid
+  guestId   String   @map("guest_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  note      String
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  author User?  @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, guestId, createdAt])
+  @@map("guest_notes")
+}
+
+model RoomType {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String    @map("resort_id") @db.Uuid
+  name             String
+  code             String
+  description      String?
+  imageUrl         String?   @map("image_url")
+  baseOccupancy    Int       @default(2) @map("base_occupancy")
+  maxOccupancy     Int       @default(2) @map("max_occupancy")
+  bedConfiguration String?   @map("bed_configuration")
+  status           String    @default("active")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort            Resort             @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  rooms             Room[]
+  amenities         RoomAmenity[]
+  ratePlans         RatePlan[]
+  inventories       RoomInventory[]
+  inventoryHoldDays InventoryHoldDay[]
+  bookingItems      BookingItem[]
+  otaRoomMappings   OTARoomMapping[]
+  otaInventorySync  OTAInventorySync[]
+
+  @@unique([resortId, code])
+  @@index([resortId, status])
+  @@map("room_types")
+}
+
+model Room {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String    @map("resort_id") @db.Uuid
+  roomTypeId         String    @map("room_type_id") @db.Uuid
+  roomNumber         String    @map("room_number")
+  floor              String?
+  status             String    @default("available")
+  housekeepingStatus String    @default("inspected") @map("housekeeping_status")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt         DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort       Resort             @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  roomType     RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  bookingItems BookingItem[]
+  housekeeping HousekeepingTask[]
+  maintenance  MaintenanceTask[]
+
+  @@unique([resortId, roomNumber])
+  @@index([resortId, roomTypeId, status])
+  @@map("rooms")
+}
+
+model RoomAmenity {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId   String   @map("resort_id") @db.Uuid
+  roomTypeId String   @map("room_type_id") @db.Uuid
+  name       String
+  code       String
+  status     String   @default("active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, roomTypeId, code])
+  @@index([resortId, roomTypeId])
+  @@map("room_amenities")
+}
+
+model RatePlan {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String    @map("resort_id") @db.Uuid
+  roomTypeId         String    @map("room_type_id") @db.Uuid
+  name               String
+  code               String
+  currency           String
+  baseAmount         Decimal   @map("base_amount") @db.Decimal(12, 2)
+  weekdayAmount      Decimal?  @map("weekday_amount") @db.Decimal(12, 2)
+  weekendAmount      Decimal?  @map("weekend_amount") @db.Decimal(12, 2)
+  extraAdultAmount   Decimal   @default(0) @map("extra_adult_amount") @db.Decimal(12, 2)
+  childAmount        Decimal   @default(0) @map("child_amount") @db.Decimal(12, 2)
+  extraBedAmount     Decimal   @default(0) @map("extra_bed_amount") @db.Decimal(12, 2)
+  mealPlan           String    @default("room_only") @map("meal_plan")
+  childPricing       Json      @default("[]") @map("child_pricing") @db.JsonB
+  cancellationPolicy String?   @map("cancellation_policy")
+  packageDetails     Json      @default("{}") @map("package_details") @db.JsonB
+  status             String    @default("active")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt         DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort          Resort           @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  roomType        RoomType         @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  seasonalRates   SeasonalRate[]
+  bookingItems    BookingItem[]
+  otaRateMappings OTARateMapping[]
+  otaRateSync     OTARateSync[]
+
+  @@unique([resortId, roomTypeId, code])
+  @@index([resortId, status])
+  @@map("rate_plans")
+}
+
+model SeasonalRate {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId   String   @map("resort_id") @db.Uuid
+  ratePlanId String   @map("rate_plan_id") @db.Uuid
+  startDate  DateTime @map("start_date") @db.Date
+  endDate    DateTime @map("end_date") @db.Date
+  amount     Decimal  @db.Decimal(12, 2)
+  status     String   @default("active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  ratePlan RatePlan @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, ratePlanId, startDate, endDate])
+  @@index([resortId, ratePlanId, startDate, endDate])
+  @@map("seasonal_rates")
+}
+
+model RoomInventory {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String   @map("resort_id") @db.Uuid
+  roomTypeId     String   @map("room_type_id") @db.Uuid
+  date           DateTime @db.Date
+  totalCount     Int      @map("total_count")
+  availableCount Int      @map("available_count")
+  soldCount      Int      @default(0) @map("sold_count")
+  blockedCount   Int      @default(0) @map("blocked_count")
+  status         String   @default("open")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, roomTypeId, date])
+  @@index([resortId, date, status])
+  @@map("room_inventory")
+}
+
+model Booking {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId                   String    @map("resort_id") @db.Uuid
+  guestId                    String    @map("guest_id") @db.Uuid
+  holdId                     String?   @map("hold_id") @db.Uuid
+  reference                  String
+  status                     String    @default("pending")
+  paymentStatus              String    @default("pending") @map("payment_status")
+  source                     String    @default("direct")
+  currency                   String
+  subtotal                   Decimal   @db.Decimal(12, 2)
+  discount                   Decimal   @default(0) @db.Decimal(12, 2)
+  tax                        Decimal   @default(0) @db.Decimal(12, 2)
+  total                      Decimal   @db.Decimal(12, 2)
+  adults                     Int       @default(1)
+  children                   Int       @default(0)
+  childAges                  Int[]     @default([]) @map("child_ages")
+  couponCode                 String?   @map("coupon_code")
+  priceSnapshot              Json      @default("{}") @map("price_snapshot") @db.JsonB
+  cancellationPolicy         String?   @map("cancellation_policy")
+  acceptedPolicyAt           DateTime? @map("accepted_policy_at") @db.Timestamptz(6)
+  idempotencyKey             String?   @map("idempotency_key")
+  completionHash             String?   @map("completion_hash")
+  portalAccessTokenHash      String?   @unique @map("portal_access_token_hash")
+  portalAccessTokenExpiresAt DateTime? @map("portal_access_token_expires_at") @db.Timestamptz(6)
+  checkIn                    DateTime  @map("check_in") @db.Date
+  checkOut                   DateTime  @map("check_out") @db.Date
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt                 DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt                  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort          Resort             @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest           Guest              @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  hold            InventoryHold?     @relation(fields: [holdId], references: [id], onDelete: SetNull)
+  items           BookingItem[]
+  bookingGuests   BookingGuest[]
+  payments        Payment[]
+  refunds         Refund[]
+  serviceRequests ServiceRequest[]
+  reviews         Review[]
+  notifications   Notification[]
+  otaCommissions  OTACommission[]
+  housekeeping    HousekeepingTask[]
+
+  @@unique([resortId, reference])
+  @@unique([resortId, idempotencyKey])
+  @@index([resortId, status, createdAt])
+  @@index([resortId, paymentStatus])
+  @@index([resortId, source, createdAt])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String   @map("resort_id") @db.Uuid
+  bookingId     String   @map("booking_id") @db.Uuid
+  roomTypeId    String   @map("room_type_id") @db.Uuid
+  ratePlanId    String?  @map("rate_plan_id") @db.Uuid
+  roomId        String?  @map("room_id") @db.Uuid
+  checkIn       DateTime @map("check_in") @db.Date
+  checkOut      DateTime @map("check_out") @db.Date
+  quantity      Int      @default(1)
+  adults        Int      @default(1)
+  children      Int      @default(0)
+  childAges     Int[]    @default([]) @map("child_ages")
+  unitPrice     Decimal  @map("unit_price") @db.Decimal(12, 2)
+  subtotal      Decimal  @db.Decimal(12, 2)
+  tax           Decimal  @default(0) @db.Decimal(12, 2)
+  priceSnapshot Json     @default("{}") @map("price_snapshot") @db.JsonB
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort    @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  booking  Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomType RoomType  @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  ratePlan RatePlan? @relation(fields: [ratePlanId], references: [id], onDelete: SetNull)
+  room     Room?     @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, bookingId])
+  @@index([resortId, roomTypeId, checkIn, checkOut])
+  @@map("booking_items")
+}
+
+model BookingGuest {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String   @map("resort_id") @db.Uuid
+  bookingId String   @map("booking_id") @db.Uuid
+  guestId   String?  @map("guest_id") @db.Uuid
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort  Resort  @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  guest   Guest?  @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, bookingId])
+  @@map("booking_guests")
+}
+
+model Payment {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String    @map("resort_id") @db.Uuid
+  bookingId         String    @map("booking_id") @db.Uuid
+  gatewayConfigId   String?   @map("gateway_config_id") @db.Uuid
+  provider          String
+  providerReference String    @map("provider_reference")
+  gatewayPaymentId  String?   @map("gateway_payment_id")
+  gatewayOrderId    String?   @map("gateway_order_id")
+  idempotencyKey    String?   @map("idempotency_key")
+  requestHash       String?   @map("request_hash")
+  checkoutUrl       String?   @map("checkout_url")
+  paymentOption     String?   @map("payment_option")
+  paymentMethod     String?   @map("payment_method")
+  failureReason     String?   @map("failure_reason")
+  status            String    @default("pending")
+  currency          String
+  amount            Decimal   @db.Decimal(12, 2)
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  resort        Resort                @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  booking       Booking               @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  gatewayConfig PaymentGatewayConfig? @relation(fields: [gatewayConfigId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+  webhookEvents PaymentWebhookEvent[]
+
+  @@unique([resortId, provider, providerReference])
+  @@unique([resortId, idempotencyKey])
+  @@index([resortId, bookingId, status])
+  @@index([resortId, gatewayConfigId, status])
+  @@map("payments")
+}
+
+model Refund {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String    @map("resort_id") @db.Uuid
+  paymentId         String    @map("payment_id") @db.Uuid
+  bookingId         String    @map("booking_id") @db.Uuid
+  idempotencyKey    String?   @map("idempotency_key")
+  requestHash       String?   @map("request_hash")
+  status            String    @default("pending")
+  currency          String
+  amount            Decimal   @db.Decimal(12, 2)
+  reason            String?
+  providerReference String?   @map("provider_reference")
+  failureReason     String?   @map("failure_reason")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  processedAt       DateTime? @map("processed_at") @db.Timestamptz(6)
+
+  resort  Resort  @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, idempotencyKey])
+  @@index([resortId, paymentId, status])
+  @@index([resortId, status, createdAt])
+  @@map("refunds")
+}
+
+model PaymentGatewayConfig {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId               String    @map("resort_id") @db.Uuid
+  provider               String
+  environment            String    @default("sandbox")
+  enabled                Boolean   @default(false)
+  credentialsEncrypted   String    @map("credentials_encrypted")
+  webhookSecretEncrypted String?   @map("webhook_secret_encrypted")
+  advanceAmount          Decimal?  @map("advance_amount") @db.Decimal(12, 2)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort        Resort                @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  payments      Payment[]
+  webhookEvents PaymentWebhookEvent[]
+
+  @@unique([resortId, provider])
+  @@index([resortId, enabled, deletedAt])
+  @@map("payment_gateway_configs")
+}
+
+model PaymentWebhookEvent {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String    @map("resort_id") @db.Uuid
+  gatewayConfigId  String    @map("gateway_config_id") @db.Uuid
+  paymentId        String?   @map("payment_id") @db.Uuid
+  provider         String
+  eventId          String    @map("event_id")
+  eventType        String    @map("event_type")
+  status           String    @default("received")
+  gatewayReference String?   @map("gateway_reference")
+  receivedAt       DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt      DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort        Resort               @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  gatewayConfig PaymentGatewayConfig @relation(fields: [gatewayConfigId], references: [id], onDelete: Restrict)
+  payment       Payment?             @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([gatewayConfigId, eventId])
+  @@index([resortId, status, receivedAt])
+  @@index([resortId, paymentId, receivedAt])
+  @@map("payment_webhook_events")
+}
+
+model Coupon {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  code      String
+  type      String
+  value     Decimal   @db.Decimal(12, 2)
+  status    String    @default("active")
+  startAt   DateTime? @map("start_at") @db.Timestamptz(6)
+  endAt     DateTime? @map("end_at") @db.Timestamptz(6)
+  maxUses   Int?      @map("max_uses")
+  usedCount Int       @default(0) @map("used_count")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort          @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  holds  InventoryHold[]
+
+  @@unique([resortId, code])
+  @@index([resortId, status])
+  @@map("coupons")
+}
+
+model Service {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  name      String
+  code      String
+  price     Decimal   @db.Decimal(12, 2)
+  currency  String
+  status    String    @default("active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort   Resort           @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  requests ServiceRequest[]
+
+  @@unique([resortId, code])
+  @@index([resortId, status])
+  @@map("services")
+}
+
+model BookingSettings {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId            String   @unique @map("resort_id") @db.Uuid
+  taxRate             Decimal  @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  taxInclusive        Boolean  @default(false) @map("tax_inclusive")
+  holdMinutes         Int      @default(15) @map("hold_minutes")
+  childrenRequireAges Boolean  @default(true) @map("children_require_ages")
+  weekendDays         Int[]    @default([5, 6]) @map("weekend_days")
+  cancellationPolicy  String   @default("Contact the resort for cancellation terms.") @map("cancellation_policy")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@map("booking_settings")
+}
+
+model InventoryHold {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String   @map("resort_id") @db.Uuid
+  idempotencyKey String   @map("idempotency_key")
+  requestHash    String   @map("request_hash")
+  status         String   @default("active")
+  couponId       String?  @map("coupon_id") @db.Uuid
+  couponCode     String?  @map("coupon_code")
+  couponReserved Boolean  @default(false) @map("coupon_reserved")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  request        Json     @db.JsonB
+  priceSnapshot  Json     @map("price_snapshot") @db.JsonB
+  currency       String
+  subtotal       Decimal  @db.Decimal(12, 2)
+  discount       Decimal  @default(0) @db.Decimal(12, 2)
+  tax            Decimal  @default(0) @db.Decimal(12, 2)
+  total          Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort             @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  coupon   Coupon?            @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  days     InventoryHoldDay[]
+  bookings Booking[]
+
+  @@unique([resortId, idempotencyKey])
+  @@index([resortId, status, expiresAt])
+  @@map("inventory_holds")
+}
+
+model InventoryHoldDay {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId   String   @map("resort_id") @db.Uuid
+  holdId     String   @map("hold_id") @db.Uuid
+  roomTypeId String   @map("room_type_id") @db.Uuid
+  date       DateTime @db.Date
+  quantity   Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort   Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  hold     InventoryHold @relation(fields: [holdId], references: [id], onDelete: Cascade)
+  roomType RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([holdId, roomTypeId, date])
+  @@index([resortId, roomTypeId, date])
+  @@map("inventory_hold_days")
+}
+
+model AiConciergeConfig {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId             String   @unique @map("resort_id") @db.Uuid
+  provider             String   @default("openai")
+  model                String   @default("gpt-4.1-mini")
+  enabled              Boolean  @default(false)
+  apiKeyEncrypted      String?  @map("api_key_encrypted")
+  systemPrompt         String?  @map("system_prompt")
+  supportedLanguages   String[] @default(["en"]) @map("supported_languages")
+  consentText          String?  @map("consent_text")
+  handoffWhatsapp      String?  @map("handoff_whatsapp")
+  handoffEmail         String?  @map("handoff_email")
+  handoffPhone         String?  @map("handoff_phone")
+  retentionDays        Int      @default(30) @map("retention_days")
+  inputCostPerMillion  Decimal? @map("input_cost_per_million") @db.Decimal(10, 6)
+  outputCostPerMillion Decimal? @map("output_cost_per_million") @db.Decimal(10, 6)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@map("ai_concierge_configs")
+}
+
+model AiConciergeKnowledge {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String   @map("resort_id") @db.Uuid
+  title     String
+  category  String
+  locale    String   @default("en")
+  content   String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, active, locale])
+  @@map("ai_concierge_knowledge")
+}
+
+model AiConciergeConversation {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId            String   @map("resort_id") @db.Uuid
+  tokenHash           String   @unique @map("token_hash")
+  status              String   @default("active")
+  consentAt           DateTime @map("consent_at") @db.Timestamptz(6)
+  consentTextSnapshot String   @map("consent_text_snapshot")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lastActivityAt      DateTime @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+
+  resort      Resort                  @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  messages    AiConciergeMessage[]
+  usage       AiConciergeUsage[]
+  escalations AiConciergeEscalation[]
+
+  @@index([resortId, createdAt])
+  @@index([resortId, status, lastActivityAt])
+  @@map("ai_concierge_conversations")
+}
+
+model AiConciergeMessage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  role           String
+  content        String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation AiConciergeConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_concierge_messages")
+}
+
+model AiConciergeUsage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String   @map("resort_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  model          String
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  estimatedCost  Decimal? @map("estimated_cost") @db.Decimal(12, 8)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort       Resort                  @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  conversation AiConciergeConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, createdAt])
+  @@index([conversationId, createdAt])
+  @@map("ai_concierge_usage")
+}
+
+model AiConciergeEscalation {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String    @map("resort_id") @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  reason         String?
+  status         String    @default("open")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  resort       Resort                  @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  conversation AiConciergeConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, status, createdAt])
+  @@map("ai_concierge_escalations")
+}
+
+model ServiceRequest {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String    @map("resort_id") @db.Uuid
+  bookingId      String?   @map("booking_id") @db.Uuid
+  guestId        String?   @map("guest_id") @db.Uuid
+  serviceId      String?   @map("service_id") @db.Uuid
+  requestType    String    @default("service") @map("request_type")
+  idempotencyKey String?   @map("idempotency_key")
+  details        Json      @default("{}") @db.JsonB
+  status         String    @default("requested")
+  quantity       Int       @default(1)
+  unitPrice      Decimal   @map("unit_price") @db.Decimal(12, 2)
+  total          Decimal   @db.Decimal(12, 2)
+  currency       String    @default("USD")
+  requestedAt    DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort  Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  guest   Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, idempotencyKey])
+  @@index([resortId, status, requestedAt])
+  @@index([resortId, requestType, status, requestedAt])
+  @@map("service_requests")
+}
+
+model Enquiry {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId     String   @map("resort_id") @db.Uuid
+  guestId      String?  @map("guest_id") @db.Uuid
+  source       String
+  status       String   @default("new")
+  subject      String
+  message      String
+  contactEmail String?  @map("contact_email")
+  contactPhone String?  @map("contact_phone")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest  Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, status, createdAt])
+  @@map("enquiries")
+}
+
+model Review {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  bookingId String?   @map("booking_id") @db.Uuid
+  guestId   String?   @map("guest_id") @db.Uuid
+  rating    Int
+  comment   String?
+  status    String    @default("pending")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort  Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  guest   Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, status, rating])
+  @@map("reviews")
+}
+
+model Notification {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String    @map("resort_id") @db.Uuid
+  guestId           String?   @map("guest_id") @db.Uuid
+  bookingId         String?   @map("booking_id") @db.Uuid
+  templateId        String?   @map("template_id") @db.Uuid
+  channel           String
+  type              String
+  category          String?
+  locale            String?
+  recipient         String?
+  status            String    @default("pending")
+  subject           String?
+  body              String
+  payload           Json?     @db.JsonB
+  providerMessageId String?   @map("provider_message_id")
+  attempts          Int       @default(0)
+  maxAttempts       Int       @default(5) @map("max_attempts")
+  lastError         String?   @map("last_error")
+  nextAttemptAt     DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  deliveredAt       DateTime? @map("delivered_at") @db.Timestamptz(6)
+  failedAt          DateTime? @map("failed_at") @db.Timestamptz(6)
+  idempotencyKey    String?   @map("idempotency_key")
+  marketing         Boolean   @default(false)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort   Resort           @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest    Guest?           @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  booking  Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  template MessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@unique([resortId, idempotencyKey])
+  @@index([resortId, status, createdAt])
+  @@index([resortId, status, nextAttemptAt])
+  @@index([resortId, guestId, createdAt])
+  @@map("notifications")
+}
+
+model CommunicationConfig {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId             String   @map("resort_id") @db.Uuid
+  channel              String
+  provider             String
+  senderId             String?  @map("sender_id")
+  senderName           String?  @map("sender_name")
+  senderAddress        String?  @map("sender_address")
+  credentialsEncrypted String   @map("credentials_encrypted")
+  enabled              Boolean  @default(false)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, channel])
+  @@map("communication_configs")
+}
+
+model MessageTemplate {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId             String   @map("resort_id") @db.Uuid
+  channel              String
+  code                 String
+  category             String
+  locale               String   @default("en")
+  subject              String?
+  body                 String
+  providerTemplateName String?  @map("provider_template_name")
+  approvalStatus       String   @default("not_required") @map("approval_status")
+  active               Boolean  @default(true)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort        Resort         @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@unique([resortId, channel, code, locale])
+  @@index([resortId, category, active])
+  @@map("message_templates")
+}
+
+model AutomationWorkflow {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId    String    @map("resort_id") @db.Uuid
+  name        String
+  description String?
+  triggerType String    @map("trigger_type")
+  status      String    @default("draft")
+  definition  Json      @db.JsonB
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version     Int       @default(1)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort               Resort                      @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  logs                 AutomationLog[]
+  versions             AutomationWorkflowVersion[]
+  automationStaffTasks AutomationStaffTask[]
+
+  @@unique([resortId, name])
+  @@index([resortId, status])
+  @@map("automation_workflows")
+}
+
+model AutomationWorkflowVersion {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId        String   @map("resort_id") @db.Uuid
+  workflowId      String   @map("workflow_id") @db.Uuid
+  version         Int
+  definition      Json     @db.JsonB
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+
+  workflow  AutomationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  resort    Resort             @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  createdBy User?              @relation("AutomationVersionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([workflowId, version])
+  @@index([resortId, workflowId, createdAt])
+  @@map("automation_workflow_versions")
+}
+
+model AutomationLog {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId        String    @map("resort_id") @db.Uuid
+  workflowId      String    @map("workflow_id") @db.Uuid
+  workflowVersion Int       @default(1) @map("workflow_version")
+  executionKey    String?   @map("execution_key")
+  status          String    @default("started")
+  triggerPayload  Json      @map("trigger_payload") @db.JsonB
+  definition      Json      @db.JsonB
+  currentNodeId   String?   @map("current_node_id")
+  context         Json?     @db.JsonB
+  output          Json?     @db.JsonB
+  errorMessage    String?   @map("error_message")
+  attemptCount    Int       @default(0) @map("attempt_count")
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort           Resort                      @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  workflow         AutomationWorkflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  actionExecutions AutomationActionExecution[]
+
+  @@unique([resortId, executionKey])
+  @@index([resortId, workflowId, createdAt])
+  @@index([resortId, status, createdAt])
+  @@map("automation_logs")
+}
+
+model AutomationActionExecution {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String    @map("resort_id") @db.Uuid
+  workflowLogId String    @map("workflow_log_id") @db.Uuid
+  nodeId        String    @map("node_id")
+  status        String    @default("started")
+  attemptCount  Int       @default(0) @map("attempt_count")
+  result        Json?     @db.JsonB
+  errorMessage  String?   @map("error_message")
+  startedAt     DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  resort Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  log    AutomationLog @relation(fields: [workflowLogId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowLogId, nodeId])
+  @@index([resortId, status, startedAt])
+  @@map("automation_action_executions")
+}
+
+model AutomationEvent {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String    @map("resort_id") @db.Uuid
+  eventKey      String    @map("event_key")
+  triggerType   String    @map("trigger_type")
+  payload       Json      @db.JsonB
+  status        String    @default("pending")
+  attemptCount  Int       @default(0) @map("attempt_count")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  errorMessage  String?   @map("error_message")
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, eventKey])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([resortId, triggerType, createdAt])
+  @@map("automation_events")
+}
+
+model AutomationStaffTask {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String    @map("resort_id") @db.Uuid
+  workflowId       String?   @map("workflow_id") @db.Uuid
+  executionKey     String    @map("execution_key")
+  taskType         String    @map("task_type")
+  title            String
+  description      String?
+  status           String    @default("open")
+  assignedToUserId String?   @map("assigned_to_user_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  resort     Resort              @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  assignedTo User?               @relation(fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  workflow   AutomationWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  @@unique([resortId, executionKey])
+  @@index([resortId, status, createdAt])
+  @@index([resortId, assignedToUserId, status])
+  @@map("automation_staff_tasks")
+}
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId    String?  @map("resort_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  beforeData  Json?    @map("before_data") @db.JsonB
+  afterData   Json?    @map("after_data") @db.JsonB
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort    Resort? @relation(fields: [resortId], references: [id], onDelete: SetNull)
+  actorUser User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, createdAt])
+  @@index([resortId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+model OTAChannel {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  name      String
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  connections OTAConnection[]
+
+  @@map("ota_channels")
+}
+
+model OTAConnection {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId             String    @map("resort_id") @db.Uuid
+  channelId            String    @map("channel_id") @db.Uuid
+  name                 String
+  status               String    @default("pending")
+  credentialsEncrypted String?   @map("credentials_encrypted")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort          Resort                @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  channel         OTAChannel            @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  properties      OTAProperty[]
+  roomMappings    OTARoomMapping[]
+  rateMappings    OTARateMapping[]
+  reservations    OTAReservation[]
+  syncLogs        OTASyncLog[]
+  inventoryOutbox InventorySyncOutbox[]
+  errorQueue      OTAErrorQueue[]
+  rateSync        OTARateSync[]
+  inventorySync   OTAInventorySync[]
+  commissions     OTACommission[]
+  reconciliations OTAReconciliation[]
+
+  @@unique([resortId, channelId, name])
+  @@index([resortId, status])
+  @@map("ota_connections")
+}
+
+model OTAProperty {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String   @map("resort_id") @db.Uuid
+  connectionId       String   @map("connection_id") @db.Uuid
+  externalPropertyId String   @map("external_property_id")
+  name               String
+  status             String   @default("active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort       Resort           @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection   OTAConnection    @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  roomMappings OTARoomMapping[]
+  rateMappings OTARateMapping[]
+  reservations OTAReservation[]
+
+  @@unique([resortId, connectionId, externalPropertyId])
+  @@index([resortId, connectionId, status])
+  @@map("ota_properties")
+}
+
+model OTARoomMapping {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String   @map("resort_id") @db.Uuid
+  connectionId   String   @map("connection_id") @db.Uuid
+  propertyId     String   @map("property_id") @db.Uuid
+  roomTypeId     String   @map("room_type_id") @db.Uuid
+  externalRoomId String   @map("external_room_id")
+  status         String   @default("active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  property   OTAProperty   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType   RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, connectionId, propertyId, roomTypeId])
+  @@index([resortId, connectionId, status])
+  @@map("ota_room_mappings")
+}
+
+model OTARateMapping {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String   @map("resort_id") @db.Uuid
+  connectionId       String   @map("connection_id") @db.Uuid
+  propertyId         String   @map("property_id") @db.Uuid
+  ratePlanId         String   @map("rate_plan_id") @db.Uuid
+  externalRatePlanId String   @map("external_rate_plan_id")
+  status             String   @default("active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  property   OTAProperty   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  ratePlan   RatePlan      @relation(fields: [ratePlanId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, connectionId, propertyId, ratePlanId])
+  @@index([resortId, connectionId, status])
+  @@map("ota_rate_mappings")
+}
+
+model OTAReservation {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId              String   @map("resort_id") @db.Uuid
+  guestId               String?  @map("guest_id") @db.Uuid
+  connectionId          String   @map("connection_id") @db.Uuid
+  propertyId            String   @map("property_id") @db.Uuid
+  externalReservationId String   @map("external_reservation_id")
+  status                String   @default("received")
+  currency              String
+  total                 Decimal  @db.Decimal(12, 2)
+  payload               Json     @db.JsonB
+  receivedAt            DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort                @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  guest      Guest?                @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  connection OTAConnection         @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  property   OTAProperty           @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  events     OTAReservationEvent[]
+
+  @@unique([resortId, connectionId, externalReservationId])
+  @@index([resortId, connectionId, status])
+  @@index([resortId, guestId])
+  @@map("ota_reservations")
+}
+
+model OTAReservationEvent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String   @map("resort_id") @db.Uuid
+  reservationId String   @map("reservation_id") @db.Uuid
+  eventType     String   @map("event_type")
+  status        String   @default("received")
+  payload       Json     @db.JsonB
+  occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort      Resort         @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  reservation OTAReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, reservationId, occurredAt])
+  @@map("ota_reservation_events")
+}
+
+model OTASyncLog {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String    @map("resort_id") @db.Uuid
+  connectionId   String    @map("connection_id") @db.Uuid
+  syncType       String    @map("sync_type")
+  status         String    @default("running")
+  idempotencyKey String?   @map("idempotency_key")
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  summary        Json?     @db.JsonB
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, connectionId, idempotencyKey])
+  @@index([resortId, connectionId, status])
+  @@map("ota_sync_logs")
+}
+
+model OTAErrorQueue {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId     String    @map("resort_id") @db.Uuid
+  connectionId String    @map("connection_id") @db.Uuid
+  errorType    String    @map("error_type")
+  status       String    @default("pending")
+  payload      Json      @db.JsonB
+  errorMessage String    @map("error_message")
+  retryCount   Int       @default(0) @map("retry_count")
+  nextRetryAt  DateTime? @map("next_retry_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, connectionId, status, nextRetryAt])
+  @@map("ota_error_queue")
+}
+
+model InventorySyncOutbox {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String    @map("resort_id") @db.Uuid
+  connectionId  String    @map("connection_id") @db.Uuid
+  eventKey      String    @map("event_key")
+  eventType     String    @map("event_type")
+  source        String
+  payload       Json      @db.JsonB
+  status        String    @default("pending")
+  attemptCount  Int       @default(0) @map("attempt_count")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastError     String?   @map("last_error")
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, connectionId, eventKey])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([resortId, connectionId, status, createdAt])
+  @@map("inventory_sync_outbox")
+}
+
+model OTARateSync {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String    @map("resort_id") @db.Uuid
+  connectionId       String    @map("connection_id") @db.Uuid
+  ratePlanId         String    @map("rate_plan_id") @db.Uuid
+  externalRatePlanId String    @map("external_rate_plan_id")
+  status             String    @default("pending")
+  fromDate           DateTime  @map("from_date") @db.Date
+  toDate             DateTime  @map("to_date") @db.Date
+  payload            Json      @db.JsonB
+  attemptedAt        DateTime? @map("attempted_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  ratePlan   RatePlan      @relation(fields: [ratePlanId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, connectionId, status])
+  @@map("ota_rate_sync")
+}
+
+model OTAInventorySync {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId       String    @map("resort_id") @db.Uuid
+  connectionId   String    @map("connection_id") @db.Uuid
+  roomTypeId     String    @map("room_type_id") @db.Uuid
+  externalRoomId String    @map("external_room_id")
+  status         String    @default("pending")
+  fromDate       DateTime  @map("from_date") @db.Date
+  toDate         DateTime  @map("to_date") @db.Date
+  payload        Json      @db.JsonB
+  attemptedAt    DateTime? @map("attempted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  roomType   RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, connectionId, status])
+  @@map("ota_inventory_sync")
+}
+
+model OTACommission {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String   @map("resort_id") @db.Uuid
+  connectionId      String   @map("connection_id") @db.Uuid
+  bookingId         String?  @map("booking_id") @db.Uuid
+  currency          String
+  amount            Decimal  @db.Decimal(12, 2)
+  status            String   @default("pending")
+  externalReference String?  @map("external_reference")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  booking    Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, connectionId, status])
+  @@map("ota_commissions")
+}
+
+model OTAReconciliation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String   @map("resort_id") @db.Uuid
+  connectionId  String   @map("connection_id") @db.Uuid
+  status        String   @default("pending")
+  fromDate      DateTime @map("from_date") @db.Date
+  toDate        DateTime @map("to_date") @db.Date
+  expectedTotal Decimal  @map("expected_total") @db.Decimal(12, 2)
+  actualTotal   Decimal  @map("actual_total") @db.Decimal(12, 2)
+  difference    Decimal  @db.Decimal(12, 2)
+  currency      String
+  summary       Json?    @db.JsonB
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort        @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  connection OTAConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([resortId, connectionId, status])
+  @@map("ota_reconciliation")
+}
+
+model HousekeepingTask {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String    @map("resort_id") @db.Uuid
+  roomId           String    @map("room_id") @db.Uuid
+  bookingId        String?   @map("booking_id") @db.Uuid
+  assignedToUserId String?   @map("assigned_to_user_id") @db.Uuid
+  taskType         String    @default("routine") @map("task_type")
+  status           String    @default("pending")
+  priority         String    @default("normal")
+  scheduledFor     DateTime? @map("scheduled_for") @db.Timestamptz(6)
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz(6)
+  notes            String?
+  completionNotes  String?   @map("completion_notes")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort   @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  booking    Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  assignedTo User?    @relation(fields: [assignedToUserId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, roomId, status])
+  @@index([resortId, assignedToUserId, status])
+  @@map("housekeeping_tasks")
+}
+
+model MaintenanceTask {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId         String    @map("resort_id") @db.Uuid
+  roomId           String?   @map("room_id") @db.Uuid
+  assignedToUserId String?   @map("assigned_to_user_id") @db.Uuid
+  status           String    @default("open")
+  priority         String    @default("normal")
+  title            String
+  description      String
+  scheduledFor     DateTime? @map("scheduled_for") @db.Timestamptz(6)
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz(6)
+  completionNotes  String?   @map("completion_notes")
+  issueKey         String?   @map("issue_key")
+  photos           Json      @default("[]") @db.JsonB
+  blocksRoom       Boolean   @default(false) @map("blocks_room")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort     Resort               @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  room       Room?                @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  assignedTo User?                @relation(fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  expenses   MaintenanceExpense[]
+
+  @@index([resortId, status, priority])
+  @@index([resortId, assignedToUserId, status])
+  @@index([resortId, issueKey])
+  @@map("maintenance_tasks")
+}
+
+model MaintenanceExpense {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId          String   @map("resort_id") @db.Uuid
+  maintenanceTaskId String   @map("maintenance_task_id") @db.Uuid
+  recordedByUserId  String   @map("recorded_by_user_id") @db.Uuid
+  amount            Decimal  @db.Decimal(12, 2)
+  currency          String
+  description       String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resort          Resort          @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  maintenanceTask MaintenanceTask @relation(fields: [maintenanceTaskId], references: [id], onDelete: Cascade)
+  recordedBy      User            @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, maintenanceTaskId, createdAt])
+  @@map("maintenance_expenses")
+}
+
+model Campaign {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String    @map("resort_id") @db.Uuid
+  name      String
+  channel   String
+  status    String    @default("draft")
+  content   Json      @db.JsonB
+  startAt   DateTime? @map("start_at") @db.Timestamptz(6)
+  endAt     DateTime? @map("end_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@unique([resortId, name])
+  @@index([resortId, status])
+  @@map("campaigns")
+}
+
+model Subscription {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String    @map("resort_id") @db.Uuid
+  planCode           String    @map("plan_code")
+  status             String    @default("active")
+  billingInterval    String    @default("monthly") @map("billing_interval")
+  currency           String
+  amount             Decimal   @db.Decimal(12, 2)
+  startsAt           DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt             DateTime? @map("ends_at") @db.Timestamptz(6)
+  trialEndsAt        DateTime? @map("trial_ends_at") @db.Timestamptz(6)
+  currentPeriodStart DateTime? @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime? @map("current_period_end") @db.Timestamptz(6)
+  canceledAt         DateTime? @map("canceled_at") @db.Timestamptz(6)
+  moduleOverrides    Json      @default("{}") @map("module_overrides") @db.JsonB
+  setupFee           Decimal   @default(0) @map("setup_fee") @db.Decimal(12, 2)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  resort   Resort                @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  plan     SubscriptionPlan      @relation(fields: [planCode], references: [code], onDelete: Restrict)
+  invoices SubscriptionInvoice[]
+
+  @@index([resortId, status])
+  @@map("subscriptions")
+}
+
+model SubscriptionPlan {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code              String   @unique
+  name              String
+  description       String?
+  packageType       String   @default("resort_professional") @map("package_type")
+  deploymentModel   String   @default("shared") @map("deployment_model")
+  modules           String[] @default([])
+  integrations      Json     @default("{}") @db.JsonB
+  serviceLevels     Json     @default("{}") @map("service_levels") @db.JsonB
+  licenseTerms      Json     @default("{}") @map("license_terms") @db.JsonB
+  modulePricing     Json     @default("{}") @map("module_pricing") @db.JsonB
+  usageLimits       Json     @default("{}") @map("usage_limits") @db.JsonB
+  implementationFee Decimal  @default(0) @map("implementation_fee") @db.Decimal(12, 2)
+  monthlyAmount     Decimal? @map("monthly_amount") @db.Decimal(12, 2)
+  annualAmount      Decimal? @map("annual_amount") @db.Decimal(12, 2)
+  currency          String   @default("USD")
+  trialDays         Int      @default(0) @map("trial_days")
+  status            String   @default("active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscriptions Subscription[]
+
+  @@index([status, name])
+  @@map("subscription_plans")
+}
+
+model SubscriptionInvoice {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId           String    @map("resort_id") @db.Uuid
+  subscriptionId     String    @map("subscription_id") @db.Uuid
+  invoiceNumber      String    @unique @map("invoice_number")
+  amount             Decimal   @db.Decimal(12, 2)
+  currency           String
+  status             String    @default("open")
+  billingPeriodStart DateTime? @map("billing_period_start") @db.Timestamptz(6)
+  billingPeriodEnd   DateTime? @map("billing_period_end") @db.Timestamptz(6)
+  issuedAt           DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
+  dueAt              DateTime? @map("due_at") @db.Timestamptz(6)
+  paidAt             DateTime? @map("paid_at") @db.Timestamptz(6)
+  paymentReference   String?   @map("payment_reference")
+  chargeType         String    @default("subscription") @map("charge_type")
+  description        String?
+  createdByUserId    String?   @map("created_by_user_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort       Resort       @relation(fields: [resortId], references: [id], onDelete: Restrict)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  createdBy    User?        @relation("InvoiceCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([resortId, status, issuedAt])
+  @@index([subscriptionId, issuedAt])
+  @@map("subscription_invoices")
+}
+
+model ResortProvisioning {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId            String   @unique @map("resort_id") @db.Uuid
+  businessInformation Json     @default("{}") @map("business_information") @db.JsonB
+  contactInformation  Json     @default("{}") @map("contact_information") @db.JsonB
+  roomCategories      Json     @default("[]") @map("room_categories") @db.JsonB
+  roomInventory       Json     @default("[]") @map("room_inventory") @db.JsonB
+  pricing             Json     @default("[]") @db.JsonB
+  facilities          Json     @default("[]") @db.JsonB
+  images              Json     @default("[]") @db.JsonB
+  integrationSettings Json     @default("{}") @map("integration_settings") @db.JsonB
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@map("resort_provisioning")
+}
+
+model ResortDeployment {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String    @unique @map("resort_id") @db.Uuid
+  model         String
+  status        String    @default("requested")
+  region        String?
+  dataRegion    String?   @map("data_region")
+  appEndpoint   String?   @map("app_endpoint")
+  databaseRef   String?   @map("database_ref")
+  configuration Json      @default("{}") @db.JsonB
+  provisionedAt DateTime? @map("provisioned_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@index([model, status])
+  @@map("resort_deployments")
+}
+
+model ResortCustomerRequest {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId      String    @map("resort_id") @db.Uuid
+  requestedById String?   @map("requested_by_id") @db.Uuid
+  requestType   String    @map("request_type")
+  subject       String
+  details       Json      @default("{}") @db.JsonB
+  status        String    @default("open")
+  adminResponse String?   @map("admin_response")
+  resolvedAt    DateTime? @map("resolved_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort @relation(fields: [resortId], references: [id], onDelete: Restrict)
+
+  @@index([resortId, status, createdAt])
+  @@map("resort_customer_requests")
+}
+
+model PlatformSetting {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resortId  String?  @map("resort_id") @db.Uuid
+  scope     String
+  key       String
+  value     Json     @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resort Resort? @relation(fields: [resortId], references: [id], onDelete: Cascade)
+
+  @@unique([resortId, key])
+  @@index([scope, key])
+  @@map("platform_settings")
+}
