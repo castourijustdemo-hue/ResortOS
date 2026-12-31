@@ -439,6 +439,30 @@ pnpm db:seed              # Seed two independent development resorts
 pnpm --filter @castouri/api test:e2e # Run API tenant/authorization tests
 ```
 
+## Vercel deployments
+
+This repository is a pnpm monorepo, not one deployable Node.js application.
+Deploy each Next.js frontend as a separate Vercel project using the matching
+**Root Directory**:
+
+| Vercel project          | Root Directory        |
+| ----------------------- | --------------------- |
+| Public storefront       | `apps/public-web`     |
+| Resort administration   | `apps/resort-admin`   |
+| Platform administration | `apps/platform-admin` |
+| Guest portal            | `apps/guest-portal`   |
+
+Use the Next.js framework preset and its detected build settings for each
+frontend. Do not deploy the repository root as a generic Node.js project; that
+causes Vercel to search for an entrypoint at the wrong level. See Vercel's
+[monorepo deployment guide](https://vercel.com/docs/monorepos).
+
+Set `NEXT_PUBLIC_API_URL` in each frontend project to the deployed API base
+ending in `/api` (the frontends append `/v1`). The NestJS API and BullMQ worker
+are separate services with database and Redis dependencies; deploy them
+separately on infrastructure that supports their runtime requirements, or
+adapt them explicitly for serverless deployment.
+
 ## Environment templates
 
 - `.env.example`: local development defaults and required keys.
