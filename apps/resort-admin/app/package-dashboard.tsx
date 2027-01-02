@@ -62,13 +62,21 @@ type Account = {
   }>;
 };
 
+let apiCsrfToken = "";
+
 function csrfToken(): string {
+  if (apiCsrfToken) return apiCsrfToken;
   return (
     document.cookie
       .split("; ")
       .find((cookie) => cookie.startsWith("castouri_csrf="))
       ?.slice("castouri_csrf=".length) ?? ""
   );
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -81,6 +89,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
     },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${response.status})`);
@@ -150,6 +159,7 @@ export default function PackageDashboard({ displayName, email, onBack, onSignOut
           headers: { "x-csrf-token": csrfToken() },
         },
       );
+      rememberCsrfToken(response);
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.message ?? `Invoice download failed (${response.status})`);

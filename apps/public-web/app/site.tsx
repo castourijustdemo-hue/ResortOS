@@ -76,6 +76,7 @@ type WebsiteData = {
   }>;
 };
 type WebsiteLoadError =
+  | { type: "api-not-configured" }
   | { type: "unreachable" }
   | { type: "http"; status: number }
   | { type: "invalid-response" }
@@ -531,14 +532,23 @@ export async function loadWebsite(path: string, locale?: string): Promise<Websit
   if (process.env.NODE_ENV !== "production" && isLocalHost(host) && !resortSlug) {
     return { data: null, error: { type: "tenant-not-configured" } };
   }
+  const configuredBaseUrl =
+    process.env.INTERNAL_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
   const baseUrl =
-    process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+    configuredBaseUrl ||
+    (process.env.NODE_ENV === "production" ? undefined : "http://localhost:3001/api");
+  if (!baseUrl) {
+    console.error(
+      "Set INTERNAL_API_URL or NEXT_PUBLIC_API_URL to the deployed API base before serving the public website",
+    );
+    return { data: null, error: { type: "api-not-configured" } } satisfies WebsiteLoadResult;
+  }
   const query = new URLSearchParams({ path, domain: host ?? "" });
   if (resortSlug) query.set("resort", resortSlug);
   if (locale) query.set("locale", locale);
   let response: Response;
   try {
-    response = await fetch(`${baseUrl.replace(/\/$/, "")}/v1/website/public?${query}`, {
+    response = await fetch(`${baseUrl.replace(/\/+$/, "")}/v1/website/public?${query}`, {
       cache: "no-store",
     });
   } catch (error) {
@@ -572,13 +582,29 @@ export function WebsitePageView({
     return (
       <main className="site-empty">
         <p className="site-kicker">A MORE PERSONAL WAY TO GET AWAY</p>
-        {error?.type === "unreachable" ? (
+        {error?.type === "api-not-configured" ? (
+          <>
+            <h1>ResortOS API URL is not configured</h1>
+            <p>
+              Set <code>INTERNAL_API_URL</code> or <code>NEXT_PUBLIC_API_URL</code> in the Vercel
+              project to your deployed API base ending in <code>/api</code>, then redeploy. Set{" "}
+              <code>NEXT_PUBLIC_API_URL</code> for browser-facing features as well.
+            </p>
+          </>
+        ) : error?.type === "unreachable" ? (
           <>
             <h1>ResortOS API is not reachable</h1>
-            <p>
-              The public website needs the API to load resort content. Start it with{" "}
-              <code>pnpm dev:api</code>, then refresh this page.
-            </p>
+            {process.env.NODE_ENV === "production" ? (
+              <p>
+                The deployed API could not be reached. Confirm it is running and that its configured
+                URL is accessible from this Vercel project.
+              </p>
+            ) : (
+              <p>
+                The public website needs the API to load resort content. Start it with{" "}
+                <code>pnpm dev:api</code>, then refresh this page.
+              </p>
+            )}
           </>
         ) : error?.type === "tenant-not-configured" ? (
           <>
