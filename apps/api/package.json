@@ -2,6 +2,9 @@
   "name": "@castouri/api",
   "private": true,
   "version": "0.1.0",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
@@ -27,6 +30,7 @@
     "@nestjs/throttler": "^6.5.0",
     "@prisma/client": "^6.19.0",
     "bullmq": "^5.65.1",
+    "express": "^5.2.1",
     "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.12.1",
     "joi": "^18.0.2",
