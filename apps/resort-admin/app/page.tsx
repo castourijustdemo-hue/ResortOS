@@ -4,8 +4,9 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import WebsiteCms from "./website-cms";
 import OperationsDashboard from "./operations-dashboard";
 import PackageDashboard from "./package-dashboard";
+import { API_BASE_URL } from "./api-base";
 
-const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/v1`;
+const API = `${API_BASE_URL}/v1`;
 let apiCsrfToken = "";
 type Profile = {
   id: string;

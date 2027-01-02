@@ -460,11 +460,15 @@ selected Next.js project. The root `pnpm build` script builds every workspace
 and must not be used as a single Vercel project's build command. See Vercel's
 [monorepo deployment guide](https://vercel.com/docs/monorepos).
 
-Set `NEXT_PUBLIC_API_URL` in each frontend project to the deployed API base
-ending in `/api` (the frontends append `/v1`). The public website can also use
-`INTERNAL_API_URL` for its server-side content request. `CORS_ORIGINS` only
-allows browser origins; it does not provide or deploy an API endpoint. Verify
-the backend at `/api/v1/health/live`.
+The Resort Admin frontend sends production API requests through its same-origin
+`/api` rewrite to avoid cross-site session-cookie restrictions between default
+Vercel domains. It targets `https://resort-os-one.vercel.app/api` by default;
+set `API_PROXY_TARGET` in that Vercel project if the API deployment URL changes.
+Other frontend projects should set `NEXT_PUBLIC_API_URL` to the deployed API
+base ending in `/api` (the frontends append `/v1`). The public website can also
+use `INTERNAL_API_URL` for its server-side content request. `CORS_ORIGINS`
+still controls direct browser access to the API. Verify the backend at
+`/api/v1/health/live`.
 
 The NestJS API and BullMQ worker are separate services with database and Redis
 dependencies; deploy them separately on infrastructure that supports their

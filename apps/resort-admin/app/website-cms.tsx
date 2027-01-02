@@ -1,8 +1,9 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
+import { API_BASE_URL } from "./api-base";
 
-const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/v1`;
+const API = `${API_BASE_URL}/v1`;
 type WebsitePage = {
   id: string;
   locale: string;

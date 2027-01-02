@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { API_BASE_URL } from "./api-base";
 
 type Api = <T>(
   path: string,
@@ -393,10 +394,9 @@ export default function ReportsDashboard({
     setExporting(format);
     setError("");
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/v1/reports/export?${query}&format=${format}`,
-        { credentials: "include" },
-      );
+      const response = await fetch(`${API_BASE_URL}/v1/reports/export?${query}&format=${format}`, {
+        credentials: "include",
+      });
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { message?: string };
         throw new Error(body.message ?? `Export failed (${response.status})`);
