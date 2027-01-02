@@ -47,9 +47,25 @@ describe("loadWebsite API failures", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("does not fall back to localhost in production when no API URL is configured", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("INTERNAL_API_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(loadWebsite("/")).resolves.toEqual({
+      data: null,
+      error: { type: "api-not-configured" },
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("does not use the local resort setting in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("RESORT_SLUG", "castouri-resort-a");
+    vi.stubEnv("INTERNAL_API_URL", "https://api.example.test/api");
     const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetch);
 

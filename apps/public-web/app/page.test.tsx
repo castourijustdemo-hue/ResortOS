@@ -736,4 +736,14 @@ describe("Public resort website", () => {
     expect(screen.getByText(/pnpm dev:api/)).toBeVisible();
     expect(within(container).queryByLabelText("Resort website slug")).not.toBeInTheDocument();
   });
+
+  it("explains how to configure the API URL for a deployed public website", () => {
+    render(<WebsitePageView data={null} error={{ type: "api-not-configured" }} />);
+
+    expect(
+      screen.getByRole("heading", { name: "ResortOS API URL is not configured" }),
+    ).toBeVisible();
+    expect(screen.getAllByText("NEXT_PUBLIC_API_URL")).toHaveLength(2);
+    expect(screen.getByText(/ending in/)).toBeVisible();
+  });
 });

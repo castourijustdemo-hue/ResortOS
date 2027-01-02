@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/v1`;
+let apiCsrfToken = "";
 type Screen = "login" | "register" | "verify" | "forgot" | "reset";
 type Guest = {
   id: string;
@@ -35,6 +36,7 @@ type Profile = {
 };
 
 function csrfToken(): string {
+  if (apiCsrfToken) return apiCsrfToken;
   const name = "castouri_csrf=";
   return (
     document.cookie
@@ -42,6 +44,11 @@ function csrfToken(): string {
       .find((cookie) => cookie.startsWith(name))
       ?.slice(name.length) ?? ""
   );
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -53,6 +60,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
     headers,
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${response.status})`);

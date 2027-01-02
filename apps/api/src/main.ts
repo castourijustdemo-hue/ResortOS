@@ -25,6 +25,7 @@ async function bootstrap(): Promise<void> {
       .split(",")
       .map((origin) => origin.trim()),
     credentials: true,
+    exposedHeaders: ["X-CSRF-Token"],
   });
   app.useGlobalFilters(new HttpExceptionFilter(pinoLogger));
 

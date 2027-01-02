@@ -311,7 +311,10 @@ const emptyDraft = (): WebsiteDraft => ({
   seoDescription: "",
 });
 
+let apiCsrfToken = "";
+
 function csrfToken() {
+  if (apiCsrfToken) return apiCsrfToken;
   const name = "castouri_csrf=";
   return (
     document.cookie
@@ -319,6 +322,11 @@ function csrfToken() {
       .find((cookie) => cookie.startsWith(name))
       ?.slice(name.length) ?? ""
   );
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -331,6 +339,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
     headers,
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${response.status})`);
@@ -591,6 +600,7 @@ export default function WebsiteCms({ onBack }: { onBack: () => void }) {
       headers: { "x-csrf-token": csrfToken() },
       body: formData,
     });
+    rememberCsrfToken(response);
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw new Error(body.message ?? `Upload failed (${response.status})`);

@@ -399,13 +399,21 @@ type Section =
   | "reports"
   | "configuration";
 
+let apiCsrfToken = "";
+
 function csrfToken(): string {
+  if (apiCsrfToken) return apiCsrfToken;
   return (
     document.cookie
       .split("; ")
       .find((cookie) => cookie.startsWith("castouri_csrf="))
       ?.slice("castouri_csrf=".length) ?? ""
   );
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(
@@ -424,6 +432,7 @@ async function api<T>(
     headers,
     ...(data === undefined ? {} : { body: isFormData ? data : JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body: { message?: string; correlationId?: string } = await response
       .json()

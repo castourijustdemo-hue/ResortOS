@@ -79,17 +79,19 @@ export class AuthController {
     );
     if ("requiresResortSelection" in result) return result;
     const csrfToken = randomUUID();
+    const isProduction = process.env.NODE_ENV === "production";
+    response.setHeader("X-CSRF-Token", csrfToken);
     response.cookie("castouri_session", result.token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "strict",
       path: "/",
       expires: result.expiresAt,
     });
     response.cookie("castouri_csrf", csrfToken, {
       httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "strict",
       path: "/",
       expires: result.expiresAt,
     });
@@ -120,8 +122,14 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.authService.logout(request.auth!.sessionToken);
-    response.clearCookie("castouri_session", { path: "/" });
-    response.clearCookie("castouri_csrf", { path: "/" });
+    const isProduction = process.env.NODE_ENV === "production";
+    const cookieOptions = {
+      path: "/",
+      secure: isProduction,
+      sameSite: isProduction ? ("none" as const) : ("strict" as const),
+    };
+    response.clearCookie("castouri_session", cookieOptions);
+    response.clearCookie("castouri_csrf", cookieOptions);
   }
 
   @Post("password/forgot")

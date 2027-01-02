@@ -175,9 +175,17 @@ type Props = {
   roles: PlatformRole[];
 };
 
+let apiCsrfToken = "";
+
 function csrfToken(): string {
+  if (apiCsrfToken) return apiCsrfToken;
   const cookie = document.cookie.split("; ").find((item) => item.startsWith("castouri_csrf="));
   return cookie ? cookie.slice("castouri_csrf=".length) : "";
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -190,6 +198,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
     },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${response.status})`);

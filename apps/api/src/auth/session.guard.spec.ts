@@ -89,6 +89,7 @@ describe("SessionGuard subscription suspension", () => {
       forSession: jest.fn().mockResolvedValue({ roles: ["owner"], permissions: ["resort.manage"] }),
     };
     const reflector = { getAllAndOverride: jest.fn().mockReturnValue(true) };
+    const response = { setHeader: jest.fn() };
     const guard = new SessionGuard(
       prisma as unknown as PrismaService,
       authorization as unknown as AuthorizationService,
@@ -98,8 +99,9 @@ describe("SessionGuard subscription suspension", () => {
       switchToHttp: () => ({
         getRequest: () => ({
           method: "GET",
-          headers: { cookie: "castouri_session=secret-token" },
+          headers: { cookie: "castouri_session=secret-token; castouri_csrf=csrf-token" },
         }),
+        getResponse: () => response,
       }),
       getHandler: jest.fn(),
       getClass: jest.fn(),
@@ -107,5 +109,6 @@ describe("SessionGuard subscription suspension", () => {
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(authorization.forSession).toHaveBeenCalledWith("user-id", "resort", "resort-id");
+    expect(response.setHeader).toHaveBeenCalledWith("X-CSRF-Token", "csrf-token");
   });
 });

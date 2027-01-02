@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { Request } from "express";
+import { Request, Response } from "express";
 import { PrismaService } from "../common/database/prisma.service";
 import { AuthorizationService } from "./authorization.service";
 
@@ -116,8 +116,8 @@ export class SessionGuard implements CanActivate {
       if (!guest) throw new UnauthorizedException("Guest account is inactive");
     }
 
+    const csrfCookie = this.readCookie(request, "castouri_csrf");
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      const csrfCookie = this.readCookie(request, "castouri_csrf");
       const csrfHeader = request.headers["x-csrf-token"];
       if (
         !csrfCookie ||
@@ -141,6 +141,9 @@ export class SessionGuard implements CanActivate {
       sessionToken: token,
       ...authorization,
     };
+    if (csrfCookie) {
+      context.switchToHttp().getResponse<Response>().setHeader("X-CSRF-Token", csrfCookie);
+    }
     return true;
   }
 

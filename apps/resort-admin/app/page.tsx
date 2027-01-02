@@ -6,6 +6,7 @@ import OperationsDashboard from "./operations-dashboard";
 import PackageDashboard from "./package-dashboard";
 
 const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/v1`;
+let apiCsrfToken = "";
 type Profile = {
   id: string;
   email: string;
@@ -39,12 +40,18 @@ type LoginResponse =
   | { userId: string; resortId?: string; scope: string };
 
 function csrfToken(): string {
+  if (apiCsrfToken) return apiCsrfToken;
   return (
     document.cookie
       .split("; ")
       .find((cookie) => cookie.startsWith("castouri_csrf="))
       ?.slice("castouri_csrf=".length) ?? ""
   );
+}
+
+function rememberCsrfToken(response: Response) {
+  const token = response.headers.get("x-csrf-token");
+  if (token) apiCsrfToken = token;
 }
 
 async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -56,6 +63,7 @@ async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> 
     headers,
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   });
+  rememberCsrfToken(response);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${response.status})`);
@@ -88,15 +96,17 @@ export default function ResortAdmin() {
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [showPackageDashboard, setShowPackageDashboard] = useState(false);
 
-  const loadProfile = useCallback(async () => {
+  const loadProfile = useCallback(async (reportFailure = false): Promise<boolean> => {
     try {
       const current = await api<Profile>("/auth/me");
       if (current.scope !== "resort") {
         setProfile(null);
-        setError(
-          "This is not a resort account session. Sign in with an authorized resort account.",
-        );
-        return;
+        if (reportFailure) {
+          setError(
+            "This is not a resort account session. Sign in with an authorized resort account.",
+          );
+        }
+        return false;
       }
       setProfile(current);
       setDisplayName(current.displayName ?? "");
@@ -109,8 +119,13 @@ export default function ResortAdmin() {
       if (current.permissions.includes("staff.read")) {
         setStaff(await api<StaffMember[]>("/auth/staff"));
       }
-    } catch {
+      return true;
+    } catch (reason) {
       setProfile(null);
+      if (reportFailure) {
+        setError(reason instanceof Error ? reason.message : "Could not load the resort session.");
+      }
+      return false;
     }
   }, []);
 
@@ -148,7 +163,7 @@ export default function ResortAdmin() {
     }
     setResortOptions([]);
     setShowAccountSettings(false);
-    await loadProfile();
+    if (!(await loadProfile(true))) return;
     setMessage("Signed in securely.");
   }
 

@@ -454,14 +454,21 @@ Deploy each Next.js frontend as a separate Vercel project using the matching
 
 Use the Next.js framework preset and its detected build settings for each
 frontend. Do not deploy the repository root as a generic Node.js project; that
-causes Vercel to search for an entrypoint at the wrong level. See Vercel's
+causes Vercel to search for an entrypoint at the wrong level. Leave Build
+Command and Output Directory overrides disabled so Vercel builds only the
+selected Next.js project. The root `pnpm build` script builds every workspace
+and must not be used as a single Vercel project's build command. See Vercel's
 [monorepo deployment guide](https://vercel.com/docs/monorepos).
 
 Set `NEXT_PUBLIC_API_URL` in each frontend project to the deployed API base
-ending in `/api` (the frontends append `/v1`). The NestJS API and BullMQ worker
-are separate services with database and Redis dependencies; deploy them
-separately on infrastructure that supports their runtime requirements, or
-adapt them explicitly for serverless deployment.
+ending in `/api` (the frontends append `/v1`). The public website can also use
+`INTERNAL_API_URL` for its server-side content request. `CORS_ORIGINS` only
+allows browser origins; it does not provide or deploy an API endpoint. Verify
+the backend at `/api/v1/health/live`.
+
+The NestJS API and BullMQ worker are separate services with database and Redis
+dependencies; deploy them separately on infrastructure that supports their
+runtime requirements, or adapt them explicitly for serverless deployment.
 
 ## Environment templates
 
